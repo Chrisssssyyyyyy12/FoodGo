@@ -1,0 +1,84 @@
+<?php
+// --- PHP LOGIN HANDLER ---
+session_start();
+
+$login_error = ""; // store login message
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $conn = new mysqli("localhost", "root", "", "food-order");
+
+    if ($conn->connect_error) {
+        die("Connection failed: " . $conn->connect_error);
+    }
+
+    // Get form input
+    $username = $_POST['username'];
+    $password = $_POST['password'];
+
+    // Query to check account
+    $sql = "SELECT * FROM tbl_accounts WHERE username = ?";
+    $stmt = $conn->prepare($sql);
+    $stmt->bind_param("s", $username);
+    $stmt->execute();
+    $result = $stmt->get_result();
+
+    // Check record
+    if ($result->num_rows === 1) {
+        $row = $result->fetch_assoc();
+
+        // Compare password (NOT hashed)
+        if ($password === $row['user_password']) {
+            $_SESSION['username'] = $username; // Save session
+            header("Location: main.php");     // Redirect to menu
+            exit;
+        } else {
+            $login_error = "Username or Password Incorrect.";
+        }
+    } else {
+        $login_error = "Username not found.";
+    }
+
+    $stmt->close();
+    $conn->close();
+}
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login</title>
+<link rel="stylesheet" href="login/style.css">
+</head>
+<body>
+
+<div class="container">
+    <form method="POST" action="">
+        <h2>Login</h2>
+
+        <?php if (!empty($login_error)) { ?>
+            <p style="color:red; font-size:14px;"><?php echo $login_error; ?></p>
+        <?php } ?>
+
+        <div class="input-box">
+            <label>Username</label>
+            <input type="text" name="username" required>
+        </div>
+
+        <div class="input-box">
+            <label>Password</label>
+            <input type="password" name="password" required>
+        </div>
+
+        <button type="submit">Login</button>
+
+        <div class="toggle">
+            Don’t have an account? <a href="register.php">Register</a>
+        </div>
+    </form>
+</div>
+
+</body>
+</html>
+
